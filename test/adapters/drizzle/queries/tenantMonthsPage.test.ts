@@ -108,6 +108,16 @@ describe("tenantMonthsPage on Drizzle matches tenant_months_page()", () => {
     expect((await same({ pageSize: 3, page: 9 })).page).toBe(2);
   });
 
+  it("hideUnpaidAhead leaves out later months with nothing paid, keeping one paid in advance", async () => {
+    const page = await viaDrizzle(asOwner, { ...base(), hideUnpaidAhead: true });
+    expect(page.rows.map((r) => r.period_month)).toEqual([month(1), month(0), month(-1), month(-2), month(-3), month(-4)]);
+    expect([page.total, page.all]).toEqual([6, 6]);
+    // Not due yet: this month and the one paid in advance.
+    expect(page.sums.not_yet_due).toBe(10000);
+    const notDue = await viaDrizzle(asOwner, { ...base(), hideUnpaidAhead: true, show: "notDue" });
+    expect(notDue.rows.map((r) => r.period_month)).toEqual([month(0)]);
+  });
+
   it("refuses what the table doesn't offer, and shows a stranger nothing", async () => {
     for (const f of [{ show: "owing" as TenantMonthsFilter["show"] }, { sort: "balance" as TenantMonthsFilter["sort"] }]) {
       await expect(viaDrizzle(asOwner, { ...base(), ...f })).rejects.toMatchObject({

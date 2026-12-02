@@ -386,6 +386,7 @@ describe("the Months table (A15)", () => {
     });
     expect(fakes.owner.rentPeriods.page).toHaveBeenLastCalledWith({
       tenantId: "00000000-0000-4000-8000-000000000101",
+      hideUnpaidAhead: true,
       show: "unpaid",
       search: "march",
       filters: [{ field: "month", operator: "contains", value: "2026" }],

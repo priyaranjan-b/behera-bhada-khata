@@ -20,8 +20,13 @@ import { labelOf, monthLabel } from "./text";
 
 const STATUS_LABELS = Object.fromEntries(TENANT_MONTH_DISPLAY_STATUSES.map((s) => [s, statusLabel(s)]));
 
-function monthRows(tenantId: string): SQL {
+function monthRows(tenantId: string, hideUnpaidAhead: boolean): SQL {
   const thisMonth = currentMonthKey();
+  // Months after this one exist ahead (RENT_LOOKAHEAD_MONTHS) so rent can be
+  // paid in advance; listed only once something is paid on them.
+  const ahead = hideUnpaidAhead
+    ? sql` and (r.period_month <= ${thisMonth}::date or r.amount_allocated > 0)`
+    : sql``;
   return sql`
     select r.id, r.period_month, r.amount_due, r.amount_allocated, r.status, d.display_status,
       r.period_month >= ${thisMonth}::date as not_yet_due,
@@ -31,7 +36,7 @@ function monthRows(tenantId: string): SQL {
       select case when r.period_month >= ${thisMonth}::date and r.status <> 'paid' then 'not_due_yet' else r.status end
         as display_status
     ) d
-    where r.tenant_id = ${tenantId}::uuid`;
+    where r.tenant_id = ${tenantId}::uuid${ahead}`;
 }
 
 /** The Months grid over one row `r` of monthRows. A month is unique per tenant, so it is the tie-break. */
@@ -70,7 +75,7 @@ export async function tenantMonthsPage(
   const [result] = await executeRows<PageResult>(
     tx,
     sql`
-      with every_row as materialized (${monthRows(filter.tenantId)}),
+      with every_row as materialized (${monthRows(filter.tenantId, filter.hideUnpaidAhead ?? false)}),
       matching as (select * from every_row r where ${show} and ${gridWhere(MONTHS_TABLE, filter)}),
       -- The money columns over every matching row, whatever the page (A26); as text, for round2.
       counted as (

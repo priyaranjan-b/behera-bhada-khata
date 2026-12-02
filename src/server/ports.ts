@@ -215,6 +215,8 @@ export interface DbPage<R> {
 /** One page of a tenant's rent months (A15): queries/tenantMonthsPage.ts (A19; was tenant_months_page, 0019). */
 export interface TenantMonthsFilter {
   tenantId: string;
+  /** Leave out months after this one with nothing paid yet (they exist only so rent can be paid in advance). */
+  hideUnpaidAhead?: boolean;
   show: TenantMonthShow;
   search?: string;
   filters: { field: "month" | "status"; operator: GridOperator; value?: GridFilterValue }[];

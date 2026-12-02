@@ -81,6 +81,7 @@ export async function tenantMonthsOf(
 ): Promise<TenantMonthsPage> {
   const result = await reads.rentPeriods.page({
     tenantId,
+    hideUnpaidAhead: true,
     show: q.show,
     search: q.q || undefined,
     filters: q.filters.map((f) => ({ ...f, field: MONTH_FILTER_COLUMNS[f.field] })),
