@@ -2246,8 +2246,12 @@ describe("tenant_ledger_page (0020)", () => {
   const all = async () => (await ledger({ sort: "date", dir: "asc", page_size: 100 })).rows;
 
   beforeEach(async () => {
-    // Jan 2026 - Jan 2027 at 5,000: the months from this one on are upcoming.
-    await as(service, `select ensure_rent_periods($1::uuid[], '2027-01-01')`, [[fx.tenantA]]);
+    // Jan 2026 to two months after this one at 5,000: the months from this one on are
+    // upcoming. Relative to today, so there are always three of them, whatever the date.
+    await as(service, `select ensure_rent_periods($1::uuid[], $2::date)`, [
+      [fx.tenantA],
+      addMonthsToKey(currentMonthKey(), 2),
+    ]);
     await pay("2026-01-10", 5000, fx.periods[0].id);
     await pay("2026-03-05", 5000, fx.periods[1].id);
     // A correction of the January payment: 500 less, so 500 more owed (dated today).
@@ -2301,10 +2305,10 @@ describe("tenant_ledger_page (0020)", () => {
   });
 
   it("searches what the table shows, filters it, and sorts any column", async () => {
-    expect((await ledger({ search: "january" })).rows.map((r) => r.description)).toEqual([
-      "Rent due — January 2027",
-      "Rent due — January 2026",
-    ]);
+    // Every January from 2026 to two months from now: which ones depends on today.
+    const januaries = (await ledger({ search: "january" })).rows.map((r) => r.description);
+    expect(januaries).toEqual(expect.arrayContaining(["Rent due — January 2027", "Rent due — January 2026"]));
+    for (const d of januaries) expect(d).toMatch(/^Rent due — January \d{4}$/);
     expect((await ledger({ search: "neft 10/01/2026" })).total).toBe(1);
     expect((await ledger({ search: "counted" })).rows.map((r) => r.type)).toEqual(["adjustment"]);
     expect((await ledger({ search: "%" })).total).toBe(0);
