@@ -45,9 +45,9 @@ export default function MonthStats({
   const monthBilling = routes.billing({ from: yearMonthOf(monthKey), to: yearMonthOf(monthKey), ...paidDirectQuery(paidDirect) });
   const collectionRate = report.expected > 0 ? Math.round((report.collected / report.expected) * 100) : null;
   const activeTenants = report.rows.length;
-  // "Collected" is what was credited to this month's rent; the chart's bars are
-  // cash received in the month, which differs whenever arrears are paid (A20).
-  const received = points.find((p) => p.monthKey === yearMonthOf(monthKey))?.collected;
+  // "Collected" is what was credited to this month's rent; "received" is cash
+  // that came in during the month, which differs whenever arrears are paid (A20).
+  const received = points.find((p) => p.monthKey === yearMonthOf(monthKey))?.received;
 
   return (
     <>

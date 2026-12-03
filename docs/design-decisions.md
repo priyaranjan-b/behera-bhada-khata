@@ -763,10 +763,16 @@ today.
 
 **Decision.** The Overview's Collected card is what was credited to the
 selected month's rent (`buildMonthlyReport`, `amount_allocated`), so it pairs
-with Expected. The Billing vs Received chart is cash received in each month
-by payment date (`buildBillingCollectionTrend`) and is labelled "Received".
-The card shows the month's received amount on a second line, and its
-sparkline is the received series.
+with Expected. The Billing vs Collected vs Received chart
+(`buildBillingCollectionTrend`) shows three bars per month: Billed and
+Collected by rent month (the card's figures), and Received, cash that came in
+during the month by payment date (set-offs excluded, A22). The chart's
+headline is Collected with its "% of billed" badge; Received is a plain line
+under it with no rate, because over the window it includes old arrears and
+rent paid ahead and can pass 100%. Billed is grey (the target), Collected the
+brand blue, Received green: no amber, which on the Overview means "to
+collect". The card shows the month's received amount on a second line; its
+sparkline is the collected series, so it matches the card's figure.
 
 **Why.** Both were labelled "Collected", so October 2026 read as ₹0 on the
 card and ₹83,310 on the chart: every payment received that month paid
@@ -988,7 +994,7 @@ account figures stay a two-a-row grid: they sit in the record header.
 
 **The Overview on phones** (everything below the stat row is a stack of
 full-width cards, about 3,400px):
-- **Same order as desktop:** stat row, the Billing vs Received chart, Needs
+- **Same order as desktop:** stat row, the Billing vs Collected vs Received chart, Needs
   attention, Top defaulters, then the reference cards. The DOM is that order,
   so keyboard and screen-reader order match the screen (no CSS `order`).
 - **Every card below the chart collapses** (`SectionCard collapseOnPhone`):
@@ -1048,7 +1054,7 @@ would be stronger but needs a dashboard setting and an extra form step.
 **Decision.** A card, chart or summary row that shows a figure links to the
 page holding the records behind it, for the same period:
 - **Another page:** the Overview's cards (Billing for the month, Defaulters,
-  overdue tenants, vacant houses), a Billing vs Received month (its bars, or
+  overdue tenants, vacant houses), a Billing vs Collected vs Received month (its bars, or
   the month in the table view) to Billing for that month, Billing's Received
   to Payments for the range's days (`dayRangeOfMonths`), Earnings' Collected,
   Received and Maintenance to Billing, Payments and Maintenance for its

@@ -73,6 +73,18 @@ describe("Overview sections", () => {
     expect(trend.map((p) => p.monthKey)).toEqual(["2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10"]);
   });
 
+  it("trend: collected by rent month, Govt paid direct as billed, collected and received when shown", async () => {
+    fakes.owner.rentRates.listForTenants.mockResolvedValue([
+      { id: 1, tenant_id: GOVT, effective_month: "2026-01-01", monthly_amount: 11000, created_at: "", recorded_by: OWNER_ID },
+    ]);
+    const hidden = (await getOverviewTrend(ctx)).trend.find((p) => p.monthKey === "2026-10");
+    expect(hidden).toMatchObject({ billed: 5000, collected: 0 });
+
+    const shown = (await getOverviewTrend(ctx, { paidDirect: "show" })).trend.find((p) => p.monthKey === "2026-10");
+    expect(shown).toMatchObject({ billed: 16000, collected: 11000 });
+    expect(shown!.received - hidden!.received).toBe(11000);
+  });
+
   it("attention: drafts, missing documents and unsigned receipts", async () => {
     const attention = await getAttention(ctx);
     expect(attention.map((a) => [a.kind, a.tenants.map((t) => t.displayName)])).toEqual([

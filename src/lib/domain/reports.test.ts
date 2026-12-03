@@ -48,8 +48,25 @@ describe("buildBillingCollectionTrend", () => {
       ["2026-02", "2026-03"]
     );
     expect(trend).toEqual([
-      { monthKey: "2026-02", label: "Feb 2026", billed: 0, collected: 1000 },
-      { monthKey: "2026-03", label: "Mar 2026", billed: 5000, collected: -200 },
+      { monthKey: "2026-02", label: "Feb 2026", billed: 0, collected: 0, received: 1000 },
+      { monthKey: "2026-03", label: "Mar 2026", billed: 5000, collected: 0, received: -200 },
+    ]);
+  });
+
+  it("counts collected by rent month and received by the month the money came in", () => {
+    // February's rent fully paid in March; March's rent half paid in March.
+    const trend = buildBillingCollectionTrend(
+      [period("a", "2026-02-01", 5000), period("a", "2026-03-01", 2500)],
+      [
+        { amount: 5000, payment_date: "2026-03-05" },
+        { amount: 2500, payment_date: "2026-03-20" },
+      ],
+      [],
+      ["2026-02", "2026-03"]
+    );
+    expect(trend).toEqual([
+      { monthKey: "2026-02", label: "Feb 2026", billed: 5000, collected: 5000, received: 0 },
+      { monthKey: "2026-03", label: "Mar 2026", billed: 5000, collected: 2500, received: 7500 },
     ]);
   });
 });

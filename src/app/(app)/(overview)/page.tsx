@@ -14,6 +14,7 @@ import AttentionSection from "./sections/AttentionSection";
 import DefaultersSection from "./sections/DefaultersSection";
 import MonthStats from "./sections/MonthStats";
 import PaidDirectOption from "@/components/domain/PaidDirectOption";
+import { BILLING_TREND_TITLE } from "@/components/domain/billingTrendTitle";
 import PortfolioSection from "./sections/PortfolioSection";
 import SitesSection from "./sections/SitesSection";
 import TenantTypesSection from "./sections/TenantTypesSection";
@@ -69,7 +70,7 @@ export default async function DashboardPage({
           </AsyncSection>
         }
         trend={
-          <AsyncSection key={paidDirect} title="Billing vs Received" fallback={SKELETON.trend}>
+          <AsyncSection key={paidDirect} title={BILLING_TREND_TITLE} fallback={SKELETON.trend}>
             <TrendSection trend={trend} paidDirect={paidDirect} />
           </AsyncSection>
         }

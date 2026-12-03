@@ -79,7 +79,7 @@ test instead.
   (A17), the Payments page: payments by day received, cards by the
   days only and a table loaded in the browser (A18), and the Drizzle adapter: which SQL functions
   move to TS and which stay in Postgres (A19), and the Overview's
-  "Collected" (per rent month) vs the chart's "Received" (cash, A20), and the
+  "Collected" (per rent month) vs "Received" (cash), both on the Billing vs Collected vs Received chart (A20), and the
   phone app as a PWA whose service worker caches no owner data (A21), and
   set-off payments: rent paid by deduction, never counted as cash (A22), and the
   Earnings page's two nets, by rent month and as cash (A23), and the

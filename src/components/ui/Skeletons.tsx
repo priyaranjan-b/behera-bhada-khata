@@ -145,11 +145,14 @@ export function ChartCardSkeleton({
   height = TREND_CHART_HEIGHT,
   collapseOnPhone = false,
   startOpen = false,
+  subline = false,
 }: {
   height?: number | { xs: number; sm: number };
   /** As `SectionCard`'s: on phones the body shows only when `startOpen`. */
   collapseOnPhone?: boolean;
   startOpen?: boolean;
+  /** `BillingCollectionChart`'s extra line under the total (received in cash) and its two-line caption. */
+  subline?: boolean;
 }) {
   const bodyHidden = collapseOnPhone && !startOpen;
   return (
@@ -165,9 +168,23 @@ export function ChartCardSkeleton({
           <Typography variant="h4" sx={{ width: 180 }}>
             <Skeleton />
           </Typography>
-          <Typography variant="caption" component="p" sx={{ width: 240 }}>
-            <Skeleton />
-          </Typography>
+          {subline ? (
+            <>
+              <Typography variant="body2" sx={{ width: 160 }}>
+                <Skeleton />
+              </Typography>
+              <Typography variant="caption" component="p" sx={{ width: "100%", maxWidth: 420 }}>
+                <Skeleton />
+              </Typography>
+              <Typography variant="caption" component="p" sx={{ width: 200 }}>
+                <Skeleton />
+              </Typography>
+            </>
+          ) : (
+            <Typography variant="caption" component="p" sx={{ width: 240 }}>
+              <Skeleton />
+            </Typography>
+          )}
           <Skeleton variant="rounded" sx={{ mt: 2.5, height }} />
         </Box>
       </CardContent>

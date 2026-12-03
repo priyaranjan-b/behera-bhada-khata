@@ -119,7 +119,7 @@ export async function getOverviewMonth(
   return { monthKey, report, sites, kinds };
 }
 
-/** Billed vs collected over the recent window, government rent paid direct included unless hidden. */
+/** Billed vs collected (by rent month) vs received (cash) over the recent window, government rent paid direct included unless hidden. */
 export async function getOverviewTrend(_ctx: OwnerContext, options: { paidDirect?: unknown } = {}): Promise<OverviewTrend> {
   const showPaidDirect = showsPaidDirect(options);
   const months = recentMonthKeys();
@@ -131,7 +131,7 @@ export async function getOverviewTrend(_ctx: OwnerContext, options: { paidDirect
     recentPayments(),
     recentAdjustments(),
   ]);
-  // Paid-direct months count as billed and as collected that month (A11).
+  // Paid-direct months count as billed, collected and received that month (A11).
   const direct = directPeriods(allTenants, placement, months, showPaidDirect);
   // Received is cash: a set-off pays rent but no money came in (A22).
   const payments = [

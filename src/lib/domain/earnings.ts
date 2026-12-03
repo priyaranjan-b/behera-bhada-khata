@@ -1,4 +1,4 @@
-import { addMonthsToKey, currentMonthKey, formatMonth, yearMonthOf } from "@/lib/dates";
+import { addMonthsToKey, currentMonthKey, yearMonthOf } from "@/lib/dates";
 import { rangeFromParams, type MonthRange } from "./billing";
 import { round2 } from "@/lib/money";
 import { buildBillingCollectionTrend } from "./reports";
@@ -69,13 +69,8 @@ const ratio = (part: number, whole: number) => (whole > 0 ? Math.round((part / w
 
 /** One row per month, oldest first. */
 export function buildEarnings(input: EarningsInput): EarningsMonth[] {
-  // Billed per rent month and cash received per month, as the Overview's chart counts them.
+  // Billed and collected per rent month and cash received per month, as the Overview's chart counts them.
   const trend = buildBillingCollectionTrend(input.periods, input.cashPayments, input.adjustments, input.monthKeys);
-  const collected = new Map<string, number>();
-  for (const p of input.periods) {
-    const key = yearMonthOf(p.period_month);
-    collected.set(key, round2((collected.get(key) ?? 0) + Number(p.amount_allocated)));
-  }
   const spent = new Map<string, { amount: number; cash: number }>();
   for (const m of input.maintenance) {
     const key = yearMonthOf(m.month);
@@ -83,19 +78,18 @@ export function buildEarnings(input: EarningsInput): EarningsMonth[] {
     spent.set(key, { amount: round2(sum.amount + m.amount), cash: round2(sum.cash + m.cash) });
   }
   return trend.map((point) => {
-    const rentCollected = collected.get(point.monthKey) ?? 0;
     const maintenance = spent.get(point.monthKey) ?? { amount: 0, cash: 0 };
     return {
       monthKey: point.monthKey,
-      label: formatMonth(point.monthKey, "short"),
+      label: point.label,
       billed: point.billed,
-      collected: rentCollected,
-      received: point.collected,
+      collected: point.collected,
+      received: point.received,
       maintenance: maintenance.amount,
       maintenanceCash: maintenance.cash,
-      netCollected: round2(rentCollected - maintenance.amount),
-      netCash: round2(point.collected - maintenance.cash),
-      expenseRatio: ratio(maintenance.amount, rentCollected),
+      netCollected: round2(point.collected - maintenance.amount),
+      netCash: round2(point.received - maintenance.cash),
+      expenseRatio: ratio(maintenance.amount, point.collected),
     };
   });
 }

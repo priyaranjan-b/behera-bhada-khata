@@ -76,38 +76,46 @@ export function buildMonthlyReport(
 export interface MonthlyTrendPoint {
   monthKey: string;
   label: string;
+  /** Rent due for the month. */
   billed: number;
+  /** Credited to the month's rent (amount_allocated), whenever paid. */
   collected: number;
+  /** Money that arrived in the month (A20), whichever month's rent it paid. */
+  received: number;
 }
 
-// Cash-flow view (distinct from buildMonthlyReport's accrual view): "billed"
-// is still what came due in that calendar month, but "collected" here is
-// money that actually arrived in that month - confirmed payments by
-// payment_date and confirmed adjustments by confirmed_at - regardless of
-// which month's rent it was allocated against. A tenant paying 3 months of
-// arrears in one go shows the whole amount in the month they actually paid.
+// Per month, three figures (A20):
+// - billed: what came due for that calendar month's rent;
+// - collected: what has been credited to that month's rent (accrual view,
+//   as buildMonthlyReport), whenever it was paid;
+// - received: money that actually arrived in that month - confirmed payments
+//   by payment_date and confirmed adjustments by confirmed_at - regardless of
+//   which month's rent it was allocated against. A tenant paying 3 months of
+//   arrears in one go shows the whole amount in the month they actually paid.
+// Callers pass cash payments only (A22) for "received".
 export function buildBillingCollectionTrend(
-  periods: { period_month: string; amount_due: number }[],
+  periods: { period_month: string; amount_due: number; amount_allocated: number }[],
   payments: { amount: number; payment_date: string }[],
   adjustments: { delta_amount: number; confirmed_at: string | null }[],
   monthKeys: string[]
 ): MonthlyTrendPoint[] {
+  const add = (map: Map<string, number>, key: string, amount: number) =>
+    map.set(key, round2((map.get(key) ?? 0) + Number(amount)));
+
   const billedByMonth = new Map<string, number>();
+  const collectedByMonth = new Map<string, number>();
   for (const period of periods) {
     const key = yearMonthOf(period.period_month);
-    billedByMonth.set(key, round2((billedByMonth.get(key) ?? 0) + Number(period.amount_due)));
+    add(billedByMonth, key, period.amount_due);
+    add(collectedByMonth, key, period.amount_allocated);
   }
 
-  const collectedByMonth = new Map<string, number>();
-  for (const payment of payments) {
-    const key = yearMonthOf(payment.payment_date);
-    collectedByMonth.set(key, round2((collectedByMonth.get(key) ?? 0) + Number(payment.amount)));
-  }
+  const receivedByMonth = new Map<string, number>();
+  for (const payment of payments) add(receivedByMonth, yearMonthOf(payment.payment_date), payment.amount);
   for (const adjustment of adjustments) {
     if (!adjustment.confirmed_at) continue;
     // A timestamp: bucket it by the app-time-zone day it happened on.
-    const key = yearMonthOf(dateKeyOf(adjustment.confirmed_at));
-    collectedByMonth.set(key, round2((collectedByMonth.get(key) ?? 0) + Number(adjustment.delta_amount)));
+    add(receivedByMonth, yearMonthOf(dateKeyOf(adjustment.confirmed_at)), adjustment.delta_amount);
   }
 
   return monthKeys.map((key) => ({
@@ -115,6 +123,7 @@ export function buildBillingCollectionTrend(
     label: formatMonth(key, "short"),
     billed: billedByMonth.get(key) ?? 0,
     collected: collectedByMonth.get(key) ?? 0,
+    received: receivedByMonth.get(key) ?? 0,
   }));
 }
 

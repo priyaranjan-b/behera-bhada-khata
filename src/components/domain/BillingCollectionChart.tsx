@@ -26,6 +26,7 @@ import { routes } from "@/lib/routes";
 import { paidDirectQuery } from "@/lib/preferences";
 import type { PaidDirectView } from "@/lib/types";
 import { TREND_CHART_HEIGHT } from "@/components/ui/chartHeights";
+import { BILLING_TREND_TITLE } from "./billingTrendTitle";
 
 const compact = new Intl.NumberFormat(APP_LOCALE, { notation: "compact", maximumFractionDigits: 1 });
 
@@ -34,9 +35,9 @@ const monthBillingHref = (monthKey: string, paidDirect: PaidDirectView) =>
   routes.billing({ from: monthKey, to: monthKey, ...paidDirectQuery(paidDirect) });
 
 /**
- * Billed vs collected per month (template PageViewsBarChart look), with a
- * table view for screen readers. A month's bars, or its row in the table,
- * open the Billing page for that month.
+ * Billed vs collected (by rent month) vs received (cash, A20) per month
+ * (template PageViewsBarChart look), with a table view for screen readers.
+ * A month's bars, or its row in the table, open the Billing page for that month.
  */
 export default function BillingCollectionChart({
   data,
@@ -57,14 +58,17 @@ export default function BillingCollectionChart({
   const palette = (theme.vars || theme).palette;
   const totalBilled = data.reduce((sum, d) => sum + d.billed, 0);
   const totalCollected = data.reduce((sum, d) => sum + d.collected, 0);
-  const rate = totalBilled > 0 ? Math.round((totalCollected / totalBilled) * 100) : null;
+  const totalReceived = data.reduce((sum, d) => sum + d.received, 0);
+  // Collected pairs with Billed (both by rent month), like the Collected card beside the chart (A20).
+  // Received is cash in the window - old arrears and advances included - so it gets no rate.
+  const collectedRate = totalBilled > 0 ? Math.round((totalCollected / totalBilled) * 100) : null;
 
   return (
     <AppCard sx={{ width: "100%" }}>
       <CardContent>
         <Stack direction="row" sx={{ alignItems: "flex-start", justifyContent: "space-between", gap: 1 }}>
           <Typography component="h2" variant="subtitle2" gutterBottom>
-            Billing vs Received
+            {BILLING_TREND_TITLE}
           </Typography>
           <Stack direction="row" spacing={0.5}>
             <Button size="small" variant="text" onClick={() => setShowTable((v) => !v)} aria-pressed={showTable}>
@@ -82,48 +86,63 @@ export default function BillingCollectionChart({
             <Typography variant="h4" component="p">
               {formatMoney(totalCollected)}
             </Typography>
-            {rate !== null && (
-              <StatusBadge tone={collectionRateTone(rate)} label={`${rate}% received`} />
+            {collectedRate !== null && (
+              <StatusBadge tone={collectionRateTone(collectedRate)} label={`${collectedRate}% of billed`} />
             )}
           </Stack>
+          <Typography variant="body2" color="textSecondary">
+            {formatMoney(totalReceived)} received in cash
+          </Typography>
           <Typography variant="caption" color="textSecondary">
-            Cash received (by payment date, incl. corrections) vs. billed, last {data.length} months
+            Billed and collected by rent month (set-offs count as paid). Received: cash in the month it came in.
+            Last {data.length} months.
           </Typography>
         </Stack>
 
         {showTable ? (
-          <Table size="small" sx={{ mt: 2 }} aria-label="Billing vs Received by month">
-            <TableHead>
-              <TableRow>
-                <TableCell>Month</TableCell>
-                <TableCell align="right">Billed</TableCell>
-                <TableCell align="right">Received</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {data.map((d) => (
-                <TableRow key={d.monthKey}>
-                  <TableCell>
-                    <TextLink href={monthBillingHref(d.monthKey, paidDirect)} aria-label={`Billing for ${d.label}`}>
-                      {d.label}
-                    </TextLink>
-                  </TableCell>
-                  <TableCell align="right">{formatMoney(d.billed)}</TableCell>
-                  <TableCell align="right">{formatMoney(d.collected)}</TableCell>
+          // Four money columns are wider than a phone card: the table scrolls sideways inside it.
+          <Box
+            role="region"
+            aria-label={`${BILLING_TREND_TITLE} table`}
+            tabIndex={0}
+            sx={{ mt: 2, overflowX: "auto" }}
+          >
+            <Table size="small" aria-label={`${BILLING_TREND_TITLE} by month`}>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Month</TableCell>
+                  <TableCell align="right">Billed</TableCell>
+                  <TableCell align="right">Collected</TableCell>
+                  <TableCell align="right">Received</TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHead>
+              <TableBody>
+                {data.map((d) => (
+                  <TableRow key={d.monthKey}>
+                    <TableCell>
+                      <TextLink href={monthBillingHref(d.monthKey, paidDirect)} aria-label={`Billing for ${d.label}`}>
+                        {d.label}
+                      </TextLink>
+                    </TableCell>
+                    <TableCell align="right">{formatMoney(d.billed)}</TableCell>
+                    <TableCell align="right">{formatMoney(d.collected)}</TableCell>
+                    <TableCell align="right">{formatMoney(d.received)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Box>
         ) : (
           // Sized in CSS, not by a width check in JS, so a phone gets 180px from the first paint (no jump; A26).
           <Box sx={{ height: TREND_CHART_HEIGHT }}>
             <BarChart
               borderRadius={6}
-              xAxis={[{ scaleType: "band", categoryGapRatio: 0.45, barGapRatio: 0.15, data: data.map((d) => d.label), height: 24 }]}
+              xAxis={[{ scaleType: "band", categoryGapRatio: 0.35, barGapRatio: 0.1, data: data.map((d) => d.label), height: 24 }]}
               yAxis={[{ width: 56, valueFormatter: (v: number) => compact.format(v) }]}
               series={[
-                { id: "billed", label: "Billed", data: data.map((d) => d.billed), color: palette.primary.main, valueFormatter: (v) => formatMoney(v ?? 0) },
-                { id: "collected", label: "Received", data: data.map((d) => d.collected), color: palette.success.main, valueFormatter: (v) => formatMoney(v ?? 0) },
+                { id: "billed", label: "Billed", data: data.map((d) => d.billed), color: palette.grey[400], valueFormatter: (v) => formatMoney(v ?? 0) },
+                { id: "collected", label: "Collected", data: data.map((d) => d.collected), color: palette.primary.main, valueFormatter: (v) => formatMoney(v ?? 0) },
+                { id: "received", label: "Received", data: data.map((d) => d.received), color: palette.success.main, valueFormatter: (v) => formatMoney(v ?? 0) },
               ]}
               margin={{ left: 0, right: 0, top: 20, bottom: 0 }}
               grid={{ horizontal: true }}
