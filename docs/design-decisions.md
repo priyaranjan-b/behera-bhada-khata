@@ -42,7 +42,9 @@ vars are set; services pass it to the UI as `tenantMessaging` (on the
 contracts in `src/lib/contracts.ts`) so screens hide or reword "send link"
 and acknowledgement options. `sendConfirmOtp` returns **503** "Acknowledging
 by SMS isn't available yet" when messaging is off (502 stays for a real send
-failure). A production server without Twilio logs one warning at startup.
+failure). No warning is logged when it's unset (it was, once per server
+start, and only cluttered the logs of a deliberate setup); a missing SMS-code
+provider (`otpEnabled`, A34) still logs one, since tenant sign-in needs it.
 
 **Why.** The app launched before Twilio was set up. Since D20 a payment
 counts when the owner records it; the tenant's SMS acknowledgement is

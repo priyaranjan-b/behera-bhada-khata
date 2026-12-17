@@ -125,10 +125,9 @@ signs you in without email. Then add a property, a tenant, and record a
 payment.
 
 Every variable is validated when the server starts (`src/server/env.ts`).
-Twilio may be left empty anywhere (messages then show as "not delivered";
-a production server logs a warning). `CRON_SECRET` may be empty in
-development - the cron endpoint then stays locked - but is required in
-production.
+Twilio may be left empty anywhere (messages then show as "not delivered").
+`CRON_SECRET` may be empty in development - the cron endpoint then stays
+locked - but is required in production.
 
 **Who can sign in:** with `OWNER_EMAILS` set, only those emails (and they may
 create their account on first sign-in). Without it, only accounts that

@@ -143,10 +143,8 @@ export function otpEnabled(): boolean {
 export function validateEnvAtStartup(): void {
   if (process.env.NEXT_PHASE === "phase-production-build") return;
   const e = env();
-  const missing = missingTwilioKeys();
-  if (e.NODE_ENV === "production" && missing.length) {
-    console.warn(`Twilio isn't configured (${missing.join(", ")}): tenants won't get links.`);
-  }
+  // No warning when Twilio messaging is unset: running without it is a normal
+  // setup (links then show as "not delivered" in the app, A2).
   if (e.NODE_ENV === "production" && !otpEnabled()) {
     console.warn(`SMS codes aren't configured for OTP_PROVIDER=${e.OTP_PROVIDER}: tenants can't sign in or acknowledge.`);
   }

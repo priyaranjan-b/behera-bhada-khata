@@ -44,7 +44,7 @@ runs lint, typecheck, test and build.
 Local setup requires a Supabase project (run `supabase/migrations/*` in
 order) — see `README.md` and `.env.local.example`. Twilio is optional
 everywhere (tenant messages then show as "not delivered" and OTP sends fail;
-a production server logs a warning). `CRON_SECRET` is optional in
+no warning is logged, A2). `CRON_SECRET` is optional in
 development, required in production.
 
 ## Code review
