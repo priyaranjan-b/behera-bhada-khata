@@ -89,6 +89,8 @@ export default function TenantDocumentsCard({
         total += file.size;
       }
       onPendingChange(next);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't read that file.");
     } finally {
       setPreparing(false);
     }

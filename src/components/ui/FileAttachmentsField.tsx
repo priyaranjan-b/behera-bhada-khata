@@ -86,6 +86,8 @@ export function FileAttachmentsField({
         total += f.size;
       }
       onChange(next);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't read that file.");
     } finally {
       setBusy(false);
     }

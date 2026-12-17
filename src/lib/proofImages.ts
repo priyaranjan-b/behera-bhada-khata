@@ -18,15 +18,30 @@ function encode(canvas: HTMLCanvasElement, type: string): Promise<Blob | null> {
   return new Promise((resolve) => canvas.toBlob(resolve, type, QUALITY));
 }
 
-/** A smaller, visually identical WebP/JPEG of a photo, or the original file. */
+/**
+ * The file's bytes, copied into memory now. A picked File is only a handle:
+ * Android Chrome reads it when the form is sent, and by then a file from
+ * WhatsApp, Drive or Downloads may no longer be readable, so the upload
+ * fails with "Failed to fetch" (a PDF on Edit tenant did). Reading it at pick
+ * time makes a file that can't be read fail here, with its name.
+ */
+async function inMemoryCopy(file: File): Promise<File> {
+  try {
+    return new File([await file.arrayBuffer()], file.name, { type: file.type, lastModified: file.lastModified });
+  } catch {
+    throw new Error(`Couldn't read "${file.name}". Pick it again, or save it to the phone first.`);
+  }
+}
+
+/** A smaller, visually identical WebP/JPEG of a photo, or the original file's bytes (inMemoryCopy). */
 export async function prepareProofFile(file: File): Promise<File> {
-  if (!COMPRESSIBLE.includes(file.type) || file.size <= ALREADY_SMALL) return file;
+  if (!COMPRESSIBLE.includes(file.type) || file.size <= ALREADY_SMALL) return inMemoryCopy(file);
 
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    return file;
+    return inMemoryCopy(file);
   }
   const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
@@ -35,7 +50,7 @@ export async function prepareProofFile(file: File): Promise<File> {
   const context = canvas.getContext("2d");
   if (!context) {
     bitmap.close();
-    return file;
+    return inMemoryCopy(file);
   }
   context.imageSmoothingQuality = "high";
   // Neither output keeps transparency well: put screenshots with alpha on white, not black.
@@ -47,7 +62,7 @@ export async function prepareProofFile(file: File): Promise<File> {
   // Browsers that can't encode WebP silently hand back a PNG instead.
   let blob = await encode(canvas, "image/webp");
   if (blob?.type !== "image/webp") blob = await encode(canvas, "image/jpeg");
-  if (!blob || blob.size >= file.size) return file;
+  if (!blob || blob.size >= file.size) return inMemoryCopy(file);
 
   const extension = blob.type === "image/webp" ? "webp" : "jpg";
   const name = file.name.replace(/\.[^.]*$/, "") + "." + extension;
