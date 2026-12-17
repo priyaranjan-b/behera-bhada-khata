@@ -27,7 +27,8 @@ import { useDates } from "@/components/ui/useDates";
 
 /**
  * Records a maintenance expense (0031, D35) on one or more houses, split
- * equally (the preview is splitEqually, the database's own rule), with who
+ * equally (the preview is splitEqually, the database's own rule), or on none
+ * (a general cost, 0042), with who
  * paid and its receipts; or edits one (`expense`): every field and the
  * houses. Who paid and files change on the expense's page.
  */
@@ -77,10 +78,6 @@ export default function MaintenanceForm({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (chosen.length === 0) {
-      setError("Choose at least one house");
-      return;
-    }
     if (!category) {
       setError("Choose a category");
       return;
@@ -165,13 +162,13 @@ export default function MaintenanceForm({
                 value={chosen}
                 onChange={setChosen}
                 caption={(h) => h.label ?? ""}
+                label="Houses (optional)"
                 wholeTowers
-                required
                 disabled={submitting}
                 helperText={
                   chosen.length > 1
                     ? `Split equally over ${chosen.length} houses`
-                    : "One house, or several to split the cost equally"
+                    : "One house, several to split the cost equally, or none for a general cost"
                 }
               />
               <TextField
@@ -223,7 +220,7 @@ export default function MaintenanceForm({
           <SectionCard title="Split" sticky>
             {shares.length === 0 ? (
               <Typography variant="body2" color="textSecondary">
-                Choose the houses to see each one&apos;s share.
+                No house chosen: a general cost, not split over houses. It still counts in every total.
               </Typography>
             ) : (
               <Stack spacing={1}>

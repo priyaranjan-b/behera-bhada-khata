@@ -675,9 +675,9 @@ const maintenanceFieldsSchema = z.object({
     .max(MAINTENANCE_LIMITS.descriptionMax, `Keep it under ${MAINTENANCE_LIMITS.descriptionMax} characters`),
   vendor: optionalText(MAINTENANCE_LIMITS.vendorMax),
   note: optionalText(MAINTENANCE_LIMITS.noteMax),
+  /** None is fine (0042): a cost not tied to a house, e.g. society charges. */
   unitCodes: z
     .array(z.string().trim().toUpperCase())
-    .min(1, "Choose at least one house")
     .max(MAINTENANCE_LIMITS.maxUnits, `Choose at most ${MAINTENANCE_LIMITS.maxUnits} houses`)
     .refine((codes) => new Set(codes).size === codes.length, "Each house can only be chosen once"),
 });

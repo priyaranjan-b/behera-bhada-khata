@@ -71,12 +71,19 @@ describe("createMaintenanceExpense", () => {
     expect(detail.files).toHaveLength(2);
   });
 
-  it("refuses a future date, no house, a bad file or too many, before storing anything", async () => {
+  it("records an expense on no house (0042): a general cost", async () => {
+    await expect(createMaintenanceExpense(ctx, input({ unitCodes: [] }))).resolves.toMatchObject({ id: expect.any(String) });
+    expect(fakes.owner.maintenance.create.mock.calls.at(-1)?.[2]).toEqual([]);
+  });
+
+  it("refuses a future date, a repeated house, a bad file or too many, before storing anything", async () => {
     await expect(createMaintenanceExpense(ctx, input({ expenseDate: "2026-10-26" }))).rejects.toMatchObject({
       status: 400,
       message: "The date can't be in the future",
     });
-    await expect(createMaintenanceExpense(ctx, input({ unitCodes: [] }))).rejects.toMatchObject({ status: 400 });
+    await expect(createMaintenanceExpense(ctx, input({ unitCodes: ["AC-T1-G01", "AC-T1-G01"] }))).rejects.toMatchObject({
+      status: 400,
+    });
     await expect(createMaintenanceExpense(ctx, input({ category: "garden" }))).rejects.toMatchObject({ status: 400 });
     await expect(createMaintenanceExpense(ctx, input(), [{ name: "x.txt", bytes: new Uint8Array([1, 2]) }])).rejects.toMatchObject({
       status: 400,

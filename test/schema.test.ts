@@ -2896,7 +2896,7 @@ describe("dropping the replaced functions (0029)", () => {
 describe("maintenance expenses (0031)", () => {
   const ID = "00000000-0000-4000-8000-0000000000e1";
   const anon = { role: "anon" } as unknown as Role;
-  type Args = { id?: string; date?: string; amount?: number; category?: string; units?: string[]; vendor?: string | null };
+  type Args = { id?: string; date?: string; amount?: number; category?: string; units?: string[] | null; vendor?: string | null };
   const args = (a: Args) => [
     a.id ?? ID,
     a.date ?? "2026-03-05",
@@ -2905,7 +2905,7 @@ describe("maintenance expenses (0031)", () => {
     "Tap repair",
     a.vendor === undefined ? "Ramesh" : a.vendor,
     null,
-    a.units ?? ["AC-T1-G03", "AC-T1-G01", "AC-T1-G02"],
+    a.units === undefined ? ["AC-T1-G03", "AC-T1-G01", "AC-T1-G02"] : a.units,
   ];
   const CALL = `($1::uuid, $2::date, $3::numeric, $4::text, $5::text, $6::text, $7::text, $8::text[])`;
   const create = (who: Role, a: Args = {}) => as(who, `select create_maintenance_expense${CALL}`, args(a));
@@ -2934,8 +2934,32 @@ describe("maintenance expenses (0031)", () => {
     }
   });
 
-  it("refuses no house, a repeated, unknown or retired house, a bad amount and a bad category", async () => {
-    expect(await errorCode(create(owner(OWNER_A), { units: [] }))).toBe("BBK00");
+  it("records an expense on no house, and an edit can drop every house (0042); its rollback refuses none again", async () => {
+    await create(owner(OWNER_A), { units: [] });
+    expect(await shares()).toEqual([]);
+    await update(owner(OWNER_A), { units: ["AC-T1-G01", "AC-T1-G02"] });
+    expect((await shares()).map((s) => s.share)).toEqual([500, 500]);
+    await update(owner(OWNER_A), { units: [] });
+    expect(await shares()).toEqual([]);
+    const [{ amount }] = await as<{ amount: string }>(owner(OWNER_A), `select amount::text from maintenance_expenses where id = $1`, [ID]);
+    expect(amount).toBe("1000.00");
+
+    const fresh = await createMigratedDb();
+    try {
+      const rollback = readFileSync(path.resolve(__dirname, "../supabase/rollback/0042_maintenance_houses_optional.sql"), "utf8");
+      await fresh.exec(rollback);
+      const refused = await fresh.query(`select assert_maintenance_units('{}'::text[], null)`).then(
+        () => "ok",
+        (err: { code?: string }) => err.code
+      );
+      expect(refused).toBe("BBK00");
+    } finally {
+      await fresh.close();
+    }
+  });
+
+  it("refuses a null house list, a repeated, unknown or retired house, a bad amount and a bad category", async () => {
+    expect(await errorCode(create(owner(OWNER_A), { units: null }))).toBe("BBK00");
     expect(await errorCode(create(owner(OWNER_A), { units: ["AC-T1-G01", "AC-T1-G01"] }))).toBe("BBK00");
     expect(await errorCode(create(owner(OWNER_A), { units: ["AC-T1-G99"] }))).toBe("BBK00");
     await db.exec(`update units set is_active = false where unit_code = 'AC-T1-G06'`);

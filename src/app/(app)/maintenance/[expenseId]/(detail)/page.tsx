@@ -3,6 +3,7 @@ import Divider from "@mui/material/Divider";
 import Grid from "@mui/material/Grid";
 import Stack from "@mui/material/Stack";
 import MuiLink from "@mui/material/Link";
+import Typography from "@mui/material/Typography";
 import { serverApi } from "@/lib/api-client/server";
 import { dateKeyOf } from "@/lib/dates";
 import { isCashExpense, maintenanceCategoryLabel } from "@/lib/domain/maintenance";
@@ -102,6 +103,11 @@ export default async function MaintenanceExpensePage({
               caption={expense.houses.length > 1 ? `Equally over ${expense.houses.length} houses` : undefined}
             >
               <Stack spacing={1}>
+                {expense.houses.length === 0 ? (
+                  <Typography variant="body2" color="textSecondary">
+                    No house: a general cost, not split over houses.
+                  </Typography>
+                ) : null}
                 {expense.houses.map((h) => (
                   <SummaryLine
                     key={h.unitCode}

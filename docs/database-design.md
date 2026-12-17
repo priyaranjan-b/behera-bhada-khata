@@ -73,6 +73,7 @@ audit_log            every change to the tables above + app events (D25; append-
 | `0039_correction_pin.sql` | the corrections PIN: `correction_guard`, `correction_tickets`, `set_correction_pin()`, `verify_correction_pin()`, `correction_pin_status()`, `log_correction_event()`; `correct_paid_through`, `correct_rent`, `correct_move_out`, `create_adjustment`, `stop_rent_tracking` and a backdated `move_out_tenant` need its ticket in the same transaction, `update_tenant` refuses a past-month rent, the originals moved to `private.*_unchecked` (D41, A35). Undo: `supabase/rollback/0039_correction_pin.sql` |
 | `0040_app_settings.sql` | `app_settings` (one row): `date_format`, how the UI shows dates (A36); owner reads and writes, `tenant_reader` reads; audited as `settings.*` (D42) |
 | `0041_app_settings_hardening.sql` | `tenant_reader` reads `app_settings.date_format` only (a column grant), so a column added later stays hidden from tenants (D42) |
+| `0042_maintenance_houses_optional.sql` | `assert_maintenance_units()`: a maintenance expense may cover no house (a general cost); a null list is still refused (D35). Undo: `supabase/rollback/0042_maintenance_houses_optional.sql` |
 
 Seeds, in order:
 - `supabase/seed/arnapal_master_data.sql`: claims ownership and loads 2 sites, 7 towers and 40 houses. This is master data only.
@@ -993,6 +994,13 @@ society charges, tax) is a `maintenance_expenses` row (uuid, `expense_date`,
   two tables are revoked from `authenticated`, so the split can't drift from
   the amount. A house must be in use when added; one already on the expense
   may stay after it is retired.
+- **No house is fine (0042).** A cost not about one house (society charges,
+  a lawyer) has no `maintenance_expense_units` rows. It still counts in every
+  total, since those sum `maintenance_expenses.amount` (Maintenance cards and
+  table, Earnings), and appears in no house's or tower's figures. The list
+  itself may not be null: `update_maintenance_expense` keeps the houses in
+  it, so a null would silently keep them all. Undo:
+  `supabase/rollback/0042_maintenance_houses_optional.sql`.
 - **Who paid** reuses payment tags (D34): `maintenance_expense_tags` holds
   each expense's own copy of the names, and the suggestions are the same
   `payment_tags` list (the same family pays and collects), so /settings keeps

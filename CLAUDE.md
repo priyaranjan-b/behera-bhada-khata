@@ -256,7 +256,8 @@ both together.
   Services in `src/server/services/paymentTags.ts`; not audited.
 - **Maintenance expenses** (`0031_maintenance.sql`, D35): money spent on
   the houses, on one house or several split equally (each house's
-  `share_amount`, `maintenance_shares()` = `splitEqually`), with a fixed
+  `share_amount`, `maintenance_shares()` = `splitEqually`), or on none (a
+  general cost, `0042`; totals sum the expense's amount), with a fixed
   `category`, who paid (tags copied from the shared `payment_tags`
   suggestions) and receipts under `maintenance/<id>/files/`. Edited
   (`update_maintenance_expense`) or voided (kept, counted nowhere), never
