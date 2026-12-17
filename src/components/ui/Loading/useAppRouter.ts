@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { beginLoading, beginNavigation } from "./store";
+import { beginLoading, finishNavigation, startNavigation } from "./store";
 
 /** The pathname of a router href (`/tenants?x=1` → `/tenants`). */
 function pathOf(href: string): string {
@@ -16,34 +16,37 @@ function pathOf(href: string): string {
  * (A38). A refresh, or a push / replace that keeps the path (a flash param,
  * a filter), never shows it. Use it instead of `next/navigation`'s
  * `useRouter` for anything the user triggered.
+ *
+ * A page change is recorded in the loading store, as a link click is, not in
+ * this component: it ends when the new route renders (NavigationProgress) or
+ * the transition ends, so it survives the caller unmounting on the way - the
+ * phone search, which closes itself as it opens a tenant.
  */
 export function useAppRouter() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  // Whether the pending transition opens another page, and its pathname when known (the spinner names it,
-  // A38). Set by push / replace / back, never cleared by a refresh in the same transition (the usual
-  // `router.push(…); router.refresh()` after a save); reset when the transition ends.
+  // Whether the pending transition opened another page; a refresh in the same transition (the usual
+  // `router.push(…); router.refresh()` after a save) doesn't clear it.
   const changesPage = useRef(false);
-  const target = useRef<string | null>(null);
 
   useEffect(() => {
     if (!isPending) {
+      // A page change that ended without a new path (a redirect back here) stops waiting too.
+      if (changesPage.current) finishNavigation();
       changesPage.current = false;
-      target.current = null;
       return;
     }
-    return changesPage.current ? beginNavigation(target.current) : beginLoading();
+    return beginLoading();
   }, [isPending]);
 
-  const opens = (href: string) => {
-    const path = pathOf(href);
-    if (path === window.location.pathname) return;
-    changesPage.current = true;
-    target.current = path;
-  };
-
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    const opens = (href: string) => {
+      const path = pathOf(href);
+      if (path === window.location.pathname) return;
+      changesPage.current = true;
+      startNavigation(path);
+    };
+    return {
       ...router,
       isPending,
       push: (...args: Parameters<typeof router.push>) => {
@@ -59,10 +62,9 @@ export function useAppRouter() {
       },
       back: () => {
         changesPage.current = true;
-        target.current = null;
+        startNavigation(null);
         startTransition(() => router.back());
       },
-    }),
-    [router, isPending]
-  );
+    };
+  }, [router, isPending]);
 }

@@ -32,7 +32,7 @@ export function beginLoading(): () => void {
  * Marks a page change to `path` (a pathname, when known) as started; it also
  * counts as loading. Call the returned function when it ends.
  */
-export function beginNavigation(path: string | null = null): () => void {
+function beginNavigation(path: string | null = null): () => void {
   const token = Symbol("navigation");
   const doneLoading = beginLoading();
   navigations.set(token, path);
